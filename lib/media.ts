@@ -1,26 +1,30 @@
-import type { Deck } from './deck';
-import { demo } from './deck';
-import { drawSlide } from './render';
+import { EXPORT_GAP, EXPORT_LEAD_IN, type Deck } from './deck';
+import { exampleAudio, type ExampleId } from './examples';
+import { drawSlide, loadCover } from './render';
 import { loadSlideImage } from './image-loading';
 const audioCache = new Map<string, Blob>();
 export async function getNarration(
   deck: Deck,
   voice: string,
-  sample: boolean,
+  sample: ExampleId | undefined,
   signal: AbortSignal,
   progress?: (i: number) => void,
+  previous?: { deck: Deck; clips: Blob[] },
 ) {
   const clips: Blob[] = [];
   for (let i = 0; i < deck.slides.length; i++) {
     signal.throwIfAborted();
     const narration = deck.slides[i].narration;
-    const isOriginal = sample && narration === demo.slides[i]?.narration;
-    const key = `${isOriginal ? 'demo' : voice}:${narration}`;
-    let blob = audioCache.get(key);
+    const example = sample && exampleAudio(sample, i, narration);
+    const key = `${example || voice}:${narration}`;
+    let blob =
+      previous?.deck.slides[i]?.narration === narration
+        ? previous.clips[i]
+        : audioCache.get(key);
     if (!blob) {
       const response = await fetch(
-        isOriginal ? `/demo/slide-${i + 1}.mp3` : '/api/speech',
-        isOriginal
+        example || '/api/speech',
+        example
           ? { signal }
           : {
               method: 'POST',
@@ -80,6 +84,7 @@ export async function exportVideo(
   signal: AbortSignal,
   progress: (percent: number, index: number) => void,
   onDurations?: (durations: number[]) => void,
+  sample?: ExampleId,
 ): Promise<Blob> {
   if (!HTMLCanvasElement.prototype.captureStream)
     throw new Error(
@@ -98,6 +103,9 @@ export async function exportVideo(
         : Promise.resolve(undefined),
     ),
   );
+  const cover = sample
+    ? await loadCover(sample).catch(() => undefined)
+    : undefined;
   onDurations?.(buffers.map((buffer) => buffer.duration));
   signal.throwIfAborted();
   if (document.hidden)
@@ -105,7 +113,14 @@ export async function exportVideo(
       'Keep Videogram visible while exporting. Return to this tab and try again.',
     );
   const canvas = document.createElement('canvas');
-  drawSlide(canvas, deck.slides[0], 0, deck.slides.length, slideImages[0]);
+  drawSlide(
+    canvas,
+    deck.slides[0],
+    0,
+    deck.slides.length,
+    slideImages[0],
+    cover,
+  );
   const dest = context.createMediaStreamDestination();
   const video = canvas.captureStream(30);
   const stream = new MediaStream([
@@ -127,10 +142,10 @@ export async function exportVideo(
       let finished = false;
       let current = -1;
       const offsets: number[] = [];
-      let duration = 0.15;
+      let duration = EXPORT_LEAD_IN;
       buffers.forEach((b) => {
         offsets.push(duration);
-        duration += b.duration + 0.25;
+        duration += b.duration + EXPORT_GAP;
       });
       const start = context.currentTime;
       const cleanup = () => {
@@ -195,6 +210,7 @@ export async function exportVideo(
             i,
             deck.slides.length,
             slideImages[i],
+            cover,
           );
         }
         progress(Math.min(100, Math.round((elapsed / duration) * 100)), i);

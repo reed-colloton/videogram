@@ -121,6 +121,28 @@ try {
   const asset = html.match(/src="([^"\s]+\.js)"/);
   assert.ok(asset, 'Built client script is present');
   assert.equal((await fetch(new URL(asset[1], origin))).status, 200);
+  const fonts = new Set();
+  for (const [, href] of html.matchAll(/href="([^"\s]+\.css)"/g)) {
+    const stylesheet = await fetch(new URL(href, origin));
+    assert.equal(stylesheet.status, 200, href);
+    const css = await stylesheet.text();
+    for (const [, path] of css.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g))
+      fonts.add(new URL(path, stylesheet.url).href);
+  }
+  assert.ok(
+    fonts.size >= 3,
+    'Built styles reference local text and display fonts',
+  );
+  for (const font of fonts) {
+    assert.equal(new URL(font).origin, origin);
+    const response = await fetch(font);
+    assert.equal(response.status, 200, font);
+    assert.equal(
+      Buffer.from(await response.arrayBuffer()).toString('ascii', 0, 4),
+      'wOF2',
+      font,
+    );
+  }
   const audio = await fetch(`${origin}/demo/slide-1.mp3`, {
     headers: { Range: 'bytes=0-99' },
   });

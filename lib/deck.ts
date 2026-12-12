@@ -57,3 +57,7 @@ export const estimatedDuration = (slide: Slide) =>
   Math.max(5, slide.narration.trim().split(/\s+/).length / 2.55);
 export const formatTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+// MediaRecorder needs a lead-in and short gaps between decoded clips.
+export const EXPORT_LEAD_IN = 0.15;
+export const EXPORT_GAP = 0.25;

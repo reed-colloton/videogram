@@ -14,7 +14,7 @@
     "gcp-build": "npm run build",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test && npm run build && npm run test:production",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:production",
     "test:production": "node scripts/smoke-production.mjs"
   },
   "dependencies": {

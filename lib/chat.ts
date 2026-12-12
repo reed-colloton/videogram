@@ -1,3 +1,4 @@
+import type { ExampleId } from './examples';
 import type { Deck } from './deck';
 import type { ConversationMessage } from './conversation';
 export type ChatTurn = {
@@ -11,6 +12,7 @@ export type ChatTurn = {
   phase: string;
   deck?: Deck;
   clips?: Blob[];
-  sample?: boolean;
+  sample?: ExampleId;
+  simple?: boolean;
   error?: string;
 };
