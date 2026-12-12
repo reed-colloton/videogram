@@ -7,7 +7,7 @@ import {
   lessonSchema,
 } from '../lib/validation.ts';
 import { demo } from '../lib/deck.ts';
-test('generation accepts 2–10 slides and trims the question', () => {
+void test('generation accepts 2–10 slides and trims the question', () => {
   for (let count = 2; count <= 10; count++)
     assert.deepEqual(
       validateGeneration({
@@ -18,7 +18,7 @@ test('generation accepts 2–10 slides and trims the question', () => {
       { question: 'Why do we dream?', count, audience: 'curious' },
     );
 });
-test('generation rejects malformed and oversized requests', () => {
+void test('generation rejects malformed and oversized requests', () => {
   for (const input of [
     null,
     {},
@@ -32,7 +32,7 @@ test('generation rejects malformed and oversized requests', () => {
   ])
     assert.throws(() => validateGeneration(input));
 });
-test('speech enforces input limits and voice allowlist', () => {
+void test('speech enforces input limits and voice allowlist', () => {
   assert.deepEqual(
     validateSpeech({ text: ' Hello ', voice: 'English_expressive_narrator' }),
     {
@@ -48,7 +48,7 @@ test('speech enforces input limits and voice allowlist', () => {
   ])
     assert.throws(() => validateSpeech(input));
 });
-test('validates output count and malformed model output', () => {
+void test('validates output count and malformed model output', () => {
   assert.deepEqual(validateDeck(demo, 5), demo);
   assert.throws(() => validateDeck(demo, 4));
   const bad = structuredClone(demo);
@@ -58,7 +58,7 @@ test('validates output count and malformed model output', () => {
   long.slides[0].narration = 'x'.repeat(1801);
   assert.throws(() => validateDeck(long, 5));
 });
-test('schema enforces requested count and forbids extra fields', () => {
+void test('schema enforces requested count and forbids extra fields', () => {
   const schema = lessonSchema(7);
   assert.equal(schema.properties.slides.minItems, 7);
   assert.equal(schema.properties.slides.maxItems, 7);

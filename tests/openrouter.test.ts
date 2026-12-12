@@ -25,7 +25,7 @@ const validResponse = () => ({
     },
   ],
 });
-test('OpenRouter lesson request uses strict chat schema and compatible routing', () => {
+void test('OpenRouter lesson request uses strict chat schema and compatible routing', () => {
   const request = lessonRequest({
     question: 'Why is the sky blue?',
     count: 2,
@@ -42,7 +42,7 @@ test('OpenRouter lesson request uses strict chat schema and compatible routing',
     2,
   );
 });
-test('speech maps both UI voices to the selected speech model and MP3', () => {
+void test('speech maps both UI voices to the selected speech model and MP3', () => {
   for (const voice of VOICE_OPTIONS) {
     const request = speechRequest({ text: ' Hello ', voice: voice.value });
     assert.equal(request.model, voice.model);
@@ -53,14 +53,14 @@ test('speech maps both UI voices to the selected speech model and MP3', () => {
   assert.throws(() => speechRequest({ text: 'Hello', voice: 'marin' }));
   assert.equal(DEFAULT_VOICE, VOICE_OPTIONS[0].value);
 });
-test('parses completed lessons and validates exact slide count', () => {
+void test('parses completed lessons and validates exact slide count', () => {
   assert.deepEqual(parseLessonResponse(validResponse(), 5), plannedDemo);
   assert.throws(
     () => parseLessonResponse(validResponse(), 2),
     /requested slides/,
   );
 });
-test('handles errors even in HTTP 200 bodies and rejects incomplete answers', () => {
+void test('handles errors even in HTTP 200 bodies and rejects incomplete answers', () => {
   assert.throws(
     () => parseLessonResponse({ error: { code: 402 } }, 5),
     (e: unknown) => e instanceof GenerationError && e.status === 402,
@@ -107,13 +107,13 @@ test('handles errors even in HTTP 200 bodies and rejects incomplete answers', ()
   ])
     assert.throws(() => parseLessonResponse(response, 5));
 });
-test('billing and access errors remain actionable without exposing provider bodies', () => {
+void test('billing and access errors remain actionable without exposing provider bodies', () => {
   assert.equal(providerFailure(402).status, 402);
   assert.match(providerFailure(402).message, /credits/);
   assert.match(providerFailure(401).message, /API key/);
   assert.equal(providerFailure(503).status, 503);
 });
-test('transport sends the key only to OpenRouter and preserves cancellation', async (t) => {
+void test('transport sends the key only to OpenRouter and preserves cancellation', async (t) => {
   let seenUrl = '';
   let seen: RequestInit | undefined;
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {

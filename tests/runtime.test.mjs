@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { configureRuntime } from '../scripts/runtime.mjs';
 
-test('App Engine boot derives identity, retrieves the secret once, and honors PORT', async () => {
+void test('App Engine boot derives identity, retrieves the secret once, and honors PORT', async () => {
   const env = {
     GAE_ENV: 'standard',
     GOOGLE_CLOUD_PROJECT: 'videogram-test',
@@ -36,7 +36,7 @@ test('App Engine boot derives identity, retrieves the secret once, and honors PO
   });
 });
 
-test('non-GCP startup never contacts Google and binds only to loopback', async () => {
+void test('non-GCP startup never contacts Google and binds only to loopback', async () => {
   const env = { PORT: '8123' };
   assert.deepEqual(
     await configureRuntime({
@@ -50,7 +50,7 @@ test('non-GCP startup never contacts Google and binds only to loopback', async (
   );
 });
 
-test('startup rejects malformed config and secret failures instead of starting an unconfigured instance', async () => {
+void test('startup rejects malformed config and secret failures instead of starting an unconfigured instance', async () => {
   for (const env of [
     { PORT: 'not-a-port' },
     { PORT: '0' },

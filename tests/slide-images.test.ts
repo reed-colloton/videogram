@@ -20,7 +20,7 @@ const input = {
 };
 const png =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
-test('requests exact GPT Image 2 with a finished 16:9 slide and medium quality', () => {
+void test('requests exact GPT Image 2 with a finished 16:9 slide and medium quality', () => {
   const request = imageRequest(input);
   assert.equal(request.model, 'openai/gpt-image-2');
   assert.equal(request.aspect_ratio, '16:9');
@@ -29,7 +29,7 @@ test('requests exact GPT Image 2 with a finished 16:9 slide and medium quality',
   assert.match(request.prompt, /packet moving/);
   assert.ok(request.prompt.includes(demo.slides[0].body));
 });
-test('bounds slide requests and strips external image URLs from model output', () => {
+void test('bounds slide requests and strips external image URLs from model output', () => {
   for (const bad of [
     null,
     { ...input, index: -1 },
@@ -50,7 +50,7 @@ test('bounds slide requests and strips external image URLs from model output', (
   );
   assert.ok(clean.slides.every((s) => !s.imageUrl));
 });
-test('decodes genuine image bytes and rejects unsupported or malformed payloads', () => {
+void test('decodes genuine image bytes and rejects unsupported or malformed payloads', () => {
   const result = decodeSlideImage({
     data: [{ b64_json: png }],
     usage: { cost: 0.04 },
@@ -67,7 +67,7 @@ test('decodes genuine image bytes and rejects unsupported or malformed payloads'
   ])
     assert.throws(() => decodeSlideImage(value));
 });
-test('only visible edits invalidate an already generated slide', () => {
+void test('only visible edits invalidate an already generated slide', () => {
   const slide = { ...input.slide, imageUrl: 'blob:existing' };
   assert.equal(
     visibleSlideChanged(slide, { ...slide, narration: 'A new voiceover.' }),
@@ -82,13 +82,13 @@ test('only visible edits invalidate an already generated slide', () => {
     true,
   );
 });
-test('image loading refuses external images that could taint export', async () => {
+void test('image loading refuses external images that could taint export', async () => {
   await assert.rejects(
     loadSlideImage('https://example.com/a.png'),
     /local generated asset/,
   );
 });
-test('image generation caps concurrency, keeps successes, and retries only missing slides', async (t) => {
+void test('image generation caps concurrency, keeps successes, and retries only missing slides', async (t) => {
   class FakeImage {
     onload: (() => void) | null = null;
     onerror: (() => void) | null = null;
@@ -158,7 +158,7 @@ test('image generation caps concurrency, keeps successes, and retries only missi
   assert.deepEqual(calls, [1]);
   urls.forEach((url) => URL.revokeObjectURL(url));
 });
-test('cancelled generation does not submit new image requests', async () => {
+void test('cancelled generation does not submit new image requests', async () => {
   const controller = new AbortController();
   controller.abort();
   await assert.rejects(

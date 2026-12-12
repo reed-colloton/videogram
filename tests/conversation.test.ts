@@ -9,7 +9,7 @@ import { validateGeneration } from '../lib/validation.ts';
 import { lessonRequest } from '../lib/openrouter.ts';
 import { demo } from '../lib/deck.ts';
 
-test('follow-ups include completed video transcripts before the current short message', () => {
+void test('follow-ups include completed video transcripts before the current short message', () => {
   const context = conversationContext([
     { question: 'How does the internet work?', status: 'ready', deck: demo },
   ]);
@@ -32,7 +32,7 @@ test('follow-ups include completed video transcripts before the current short me
   }
 });
 
-test('context never includes failed, pending, or cancelled answers or media assets', () => {
+void test('context never includes failed, pending, or cancelled answers or media assets', () => {
   const deck = {
     ...demo,
     slides: demo.slides.map((s) => ({ ...s, imageUrl: 'blob:private-image' })),
@@ -51,7 +51,7 @@ test('context never includes failed, pending, or cancelled answers or media asse
   );
 });
 
-test('long chats retain recent complete pairs within the bounded request size', () => {
+void test('long chats retain recent complete pairs within the bounded request size', () => {
   const turns = Array.from({ length: 20 }, (_, i) => ({
     question: `Question ${i}`,
     status: 'ready',
@@ -82,7 +82,7 @@ test('long chats retain recent complete pairs within the bounded request size', 
   assert.ok(new TextEncoder().encode(JSON.stringify(input)).byteLength < 64000);
 });
 
-test('server rejects privileged roles, malformed ordering, and oversized context', () => {
+void test('server rejects privileged roles, malformed ordering, and oversized context', () => {
   const user = { role: 'user', content: 'hello' };
   const assistant = { role: 'assistant', content: 'video transcript' };
   for (const context of [
