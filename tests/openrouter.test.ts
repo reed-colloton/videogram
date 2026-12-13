@@ -31,7 +31,7 @@ void test('OpenRouter lesson request uses strict chat schema and compatible rout
     count: 2,
     audience: 'kids',
   });
-  assert.equal(request.model, 'google/gemini-3.8-flash');
+  assert.equal(request.model, 'google/gemini-4-neon');
   assert.deepEqual(request.reasoning, { effort: 'high', exclude: true });
   assert.equal(request.messages[1].content, 'Why is the sky blue?');
   assert.match(request.messages[0].content, /children ages 8 to 12/);
@@ -42,7 +42,24 @@ void test('OpenRouter lesson request uses strict chat schema and compatible rout
     2,
   );
 });
-void test('speech maps both UI voices to the selected speech model and MP3', () => {
+void test('script model selection is limited to supported providers', () => {
+  const request = { question: 'Why?', count: 2, audience: 'curious' };
+  const scriptModel = 'google/gemini-3.8-flash';
+  assert.equal(lessonRequest({ ...request, scriptModel }).model, scriptModel);
+  for (const invalid of ['arbitrary', null, {}, '']) {
+    assert.throws(
+      () => lessonRequest({ ...request, scriptModel: invalid }),
+      /supported model/,
+    );
+  }
+});
+void test('Eleven v4 is the default and all supported voices request MP3', () => {
+  assert.deepEqual(speechRequest({ voice: DEFAULT_VOICE, text: 'Hi' }), {
+    model: 'elevenlabs/eleven-v4',
+    voice: 'george',
+    input: 'Hi',
+    response_format: 'mp3',
+  });
   for (const voice of VOICE_OPTIONS) {
     const request = speechRequest({ text: ' Hello ', voice: voice.value });
     assert.equal(request.model, voice.model);

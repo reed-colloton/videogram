@@ -1,20 +1,19 @@
+import { pictureRequest } from '@/lib/scene';
 import { getKey, jsonError, readInput, requestError } from '@/lib/server';
 import {
   GenerationError,
   providerFailure,
   requestOpenRouter,
 } from '@/lib/openrouter';
-import {
-  decodeSlideImage,
-  imageRequest,
-  validateImageInput,
-} from '@/lib/slide-images';
+import { decodeSlideImage, imageRequest } from '@/lib/slide-images';
 export async function POST(request: Request) {
   const error = await requestError(request);
   if (error) return error;
   let input;
   try {
-    input = validateImageInput(await readInput(request));
+    const data = await readInput(request);
+    input =
+      data?.subject !== undefined ? pictureRequest(data) : imageRequest(data);
   } catch (e) {
     return jsonError((e as Error).message, 400);
   }
@@ -24,7 +23,7 @@ export async function POST(request: Request) {
   try {
     const response = await requestOpenRouter(
       'images',
-      imageRequest(input),
+      input,
       key,
       request.signal,
     );

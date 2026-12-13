@@ -46,6 +46,7 @@ const child = spawn(
       GAE_ENV: '',
       PORT: String(port),
       OPENROUTER_API_KEY: 'test-placeholder',
+      OPENAI_API_KEY: 'test-call-key',
       IAP_AUDIENCE: audience,
       VINEXT_TRUST_PROXY: '1',
       VIDEOGRAM_TEST_PUBLIC_KEY: publicKey
@@ -148,7 +149,13 @@ try {
   });
   assert.equal(audio.status, 206);
   assert.equal((await audio.arrayBuffer()).byteLength, 100);
-  for (const path of ['/api/generate', '/api/speech', '/api/slide-image']) {
+  for (const path of [
+    '/api/generate',
+    '/api/speech',
+    '/api/slide-image',
+    '/api/realtime',
+    '/api/answer',
+  ]) {
     const denied = await post(path, {}, { 'x-goog-iap-jwt-assertion': '' });
     assert.equal(
       denied.status,
@@ -170,6 +177,31 @@ try {
       .status,
     403,
   );
+  const offer = {
+    sdp: 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n',
+    voice: 'marin',
+  };
+  assert.equal(
+    (await post('/api/realtime', { ...offer, voice: 'unknown' })).status,
+    400,
+  );
+  const call = await post('/api/realtime', offer);
+  assert.equal(call.status, 200);
+  assert.equal(await call.text(), 'v=0\r\n');
+  const quick = await post('/api/answer', {
+    scriptModel: 'google/gemini-4-neon',
+    question: 'Show me ice.',
+  });
+  assert.deepEqual(await quick.json(), {
+    answer: '',
+    subject: 'Ice cube',
+    city: '',
+  });
+  const picture = await post('/api/slide-image', {
+    subject: 'Ice cube',
+    imageModel: 'google/gemini-nano-banana-3',
+  });
+  assert.equal(picture.status, 200);
   const response = await post('/api/generate', {
     question: 'Why?',
     count: 2,
@@ -184,7 +216,7 @@ try {
   assert.equal(deck.slides.length, 2);
   const speech = await post('/api/speech', {
     text: deck.slides[0].narration,
-    voice: 'longanlingxin',
+    voice: 'george',
   });
   assert.equal(speech.status, 200);
   assert.equal(speech.headers.get('content-type'), 'audio/mpeg');
@@ -197,7 +229,7 @@ try {
   assert.equal(image.status, 200);
   assert.equal(image.headers.get('content-type'), 'image/png');
   console.log(
-    'Production smoke passed: startup, assets, audio ranges, HTTPS proxy origin, signed IAP, denied access, and all three AI routes. External AI calls were mocked.',
+    'Production smoke passed: startup, assets, audio ranges, HTTPS proxy origin, signed IAP, denied access, and live calls, silent pictures, and video routes. External AI calls were mocked.',
   );
 } finally {
   child.kill('SIGTERM');

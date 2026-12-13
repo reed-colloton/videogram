@@ -20,14 +20,28 @@ const input = {
 };
 const png =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
-void test('requests exact GPT Image 2 with a finished 16:9 slide and medium quality', () => {
+void test('requests a 16:9 Nano Banana 3 slide with its supported resolution tier', () => {
   const request = imageRequest(input);
-  assert.equal(request.model, 'openai/gpt-image-2');
+  assert.equal(request.model, 'google/gemini-nano-banana-3');
   assert.equal(request.aspect_ratio, '16:9');
-  assert.equal(request.quality, 'medium');
+  assert.ok('resolution' in request);
+  assert.equal(request.resolution, '2K');
+  assert.equal(request.response_format, 'b64_json');
+  assert.ok(!('quality' in request));
   assert.equal(request.n, 1);
   assert.match(request.prompt, /packet moving/);
   assert.ok(request.prompt.includes(demo.slides[0].body));
+});
+void test('GPT Image uses its own quality parameter and arbitrary model IDs are rejected', () => {
+  const request = imageRequest({ ...input, imageModel: 'openai/gpt-image-2' });
+  assert.equal(request.model, 'openai/gpt-image-2');
+  assert.ok('quality' in request);
+  assert.equal(request.quality, 'medium');
+  assert.ok(!('resolution' in request));
+  assert.throws(
+    () => imageRequest({ ...input, imageModel: 'unknown' }),
+    /supported model/,
+  );
 });
 void test('bounds slide requests and strips external image URLs from model output', () => {
   for (const bad of [
@@ -113,6 +127,7 @@ void test('image generation caps concurrency, keeps successes, and retries only 
     'fetch',
     async (_url: unknown, options: RequestInit) => {
       const body = JSON.parse(options.body as string);
+      assert.equal(body.imageModel, 'openai/gpt-image-2');
       calls.push(body.index);
       inFlight++;
       maxInFlight = Math.max(maxInFlight, inFlight);
@@ -138,6 +153,7 @@ void test('image generation caps concurrency, keeps successes, and retries only 
     new AbortController().signal,
     receive,
     () => {},
+    'openai/gpt-image-2',
   );
   assert.equal(maxInFlight, 2);
   assert.deepEqual(
@@ -152,6 +168,7 @@ void test('image generation caps concurrency, keeps successes, and retries only 
       new AbortController().signal,
       receive,
       () => {},
+      'openai/gpt-image-2',
     ),
     [],
   );

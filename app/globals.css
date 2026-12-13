@@ -181,56 +181,6 @@ svg {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.chat-welcome {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  width: min(880px, 100%);
-  padding: clamp(48px, 9vh, 130px) 24px 24px;
-  margin: auto;
-}
-.welcome-intro {
-  text-align: center;
-}
-.welcome-intro h1 {
-  font:
-    400 clamp(46px, 6vw, 78px)/1.12 'Instrument Serif',
-    Georgia,
-    serif;
-  letter-spacing: -0.033em;
-  text-wrap: balance;
-}
-.welcome-intro em {
-  color: var(--primary);
-  position: relative;
-}
-.welcome-intro em svg {
-  position: absolute;
-  left: 1%;
-  width: 99%;
-  bottom: 2%;
-  fill: currentColor;
-}
-.welcome-intro p {
-  font-size: 18px;
-  color: var(--muted-foreground);
-  margin: 15px auto 0;
-  letter-spacing: -0.02em;
-}
-.chat-welcome .composer-dock {
-  padding: 0;
-  margin: 36px auto 0;
-  width: 100%;
-}
-.chat-welcome .composer {
-  padding: 21px 19px 16px 22px;
-}
-.chat-welcome .composer-toolbar {
-  padding-top: 31px;
-}
-.chat-welcome .composer textarea {
-  font-size: 18px;
-}
 .examples {
   margin-top: 48px;
 }
@@ -928,18 +878,6 @@ svg {
   .chat-header {
     padding-block: 15px;
   }
-  .chat-welcome {
-    padding-block: clamp(16px, calc(20vh - 117px), 50px) 12px;
-  }
-  .chat-welcome .composer-dock {
-    margin-top: 26px;
-  }
-  .chat-welcome .composer-toolbar {
-    padding-top: 22px;
-  }
-  .welcome-intro h1 {
-    font-size: clamp(46px, 5.4vw, 68px);
-  }
   .examples {
     margin-top: 32px;
   }
@@ -979,31 +917,6 @@ svg {
   .help-button:before,
   .settings-button span {
     display: none;
-  }
-  .chat-welcome {
-    padding: 40px 18px 20px;
-  }
-  .welcome-intro h1 {
-    font-size: clamp(43px, 10.5vw, 60px);
-    max-width: 9em;
-    margin: auto;
-  }
-  .welcome-intro p {
-    font-size: 16px;
-    max-width: 260px;
-    margin-top: 12px;
-  }
-  .chat-welcome .composer-dock {
-    margin-top: 25px;
-  }
-  .chat-welcome .composer {
-    padding: 14px 12px;
-  }
-  .chat-welcome .composer textarea {
-    font-size: 16px;
-  }
-  .chat-welcome .composer-toolbar {
-    padding-top: 18px;
   }
   .composer-toolbar {
     gap: 4px;

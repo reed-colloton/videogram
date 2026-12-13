@@ -81,3 +81,30 @@ void test('startup rejects malformed config and secret failures instead of start
     /IAP audience/,
   );
 });
+
+void test('App Engine only reads an additional call secret when configured', async () => {
+  const env = {
+    GAE_ENV: 'standard',
+    GOOGLE_CLOUD_PROJECT: 'videogram-test',
+    IAP_AUDIENCE: '/projects/123/apps/videogram-test',
+    OPENROUTER_API_KEY: 'test',
+    OPENAI_SECRET_NAME: 'videogram-call',
+  };
+  await configureRuntime({
+    env,
+    readSecret: async (name) => {
+      assert.equal(
+        name,
+        'projects/videogram-test/secrets/videogram-call/versions/latest',
+      );
+      return 'test-call';
+    },
+  });
+  assert.equal(env.OPENAI_API_KEY, 'test-call');
+  await assert.rejects(
+    configureRuntime({
+      env: { ...env, OPENAI_API_KEY: '', OPENAI_SECRET_NAME: '../invalid' },
+    }),
+    /secret ID/,
+  );
+});

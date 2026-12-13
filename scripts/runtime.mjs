@@ -32,7 +32,7 @@ export async function accessSecret(name) {
   } catch {
     // Google API errors can include credentials or response bodies.
     throw new Error(
-      'Could not load the OpenRouter key from Secret Manager. Check the secret name and runtime service account access.',
+      'Could not load the API key from Secret Manager. Check the secret name and runtime service account access.',
     );
   }
 }
@@ -77,6 +77,17 @@ export async function configureRuntime({
       );
       if (!env.OPENROUTER_API_KEY?.trim())
         throw new Error('The OpenRouter secret is empty.');
+    }
+    if (env.OPENAI_SECRET_NAME && !env.OPENAI_API_KEY?.trim()) {
+      if (!/^[A-Za-z0-9_-]+$/.test(env.OPENAI_SECRET_NAME))
+        throw new Error(
+          'OPENAI_SECRET_NAME must be a Secret Manager secret ID.',
+        );
+      env.OPENAI_API_KEY = await readSecret(
+        `projects/${project}/secrets/${env.OPENAI_SECRET_NAME}/versions/latest`,
+      );
+      if (!env.OPENAI_API_KEY?.trim())
+        throw new Error('The OpenAI secret is empty.');
     }
     // Google terminates HTTPS before forwarding to the Node server. This lets
     // same-origin checks see the external HTTPS origin; forwarded hosts stay untrusted.

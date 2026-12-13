@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   AudioLines,
+  Clapperboard,
   ChevronDown,
   CircleHelp,
   LoaderCircle,
@@ -27,6 +28,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { LiveScene } from '@/components/live-scene';
+import { CALL_VOICES } from '@/lib/scene';
 import { VideoReply } from '@/components/video-reply';
 import { formatTime, type Deck, type Slide } from '@/lib/deck';
 import { examples, exampleIds, type ExampleId } from '@/lib/examples';
@@ -34,6 +37,7 @@ import { ChatLibrary } from '@/components/chat-library';
 import { getNarration } from '@/lib/media';
 import { validateDeck, validateGeneration } from '@/lib/validation';
 import { conversationContext } from '@/lib/conversation';
+import { SCRIPT_MODELS, IMAGE_MODELS } from '@/lib/models';
 import { DEFAULT_VOICE, VOICE_OPTIONS } from '@/lib/voices';
 import { generateSlideImages } from '@/lib/image-loading';
 import { visibleSlideChanged } from '@/lib/slide-images';
@@ -83,10 +87,16 @@ export default function Home() {
   const [count, setCount] = useState('4');
   const [voice, setVoice] = useState<string>(DEFAULT_VOICE);
   const [audience, setAudience] = useState('curious');
-  const [visuals, setVisuals] = useState('illustrated');
+  const [scriptModel, setScriptModel] = useState<string>(
+    SCRIPT_MODELS[0].value,
+  );
+  const [visuals, setVisuals] = useState<string>(IMAGE_MODELS[0].value);
   const [chatVersion, setChatVersion] = useState(0);
   const [autoPlayId, setAutoPlayId] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
+  const [videos, setVideos] = useState(false);
+  const [realtime, setRealtime] = useState(false);
+  const [callVoice, setCallVoice] = useState<string>(CALL_VOICES[0]);
   const [help, setHelp] = useState(false);
   const [connected, setConnected] = useState<boolean | null>(null);
   const [error, setError] = useState('');
@@ -119,7 +129,10 @@ export default function Home() {
     const controller = new AbortController();
     fetch('/api/status', { signal: controller.signal })
       .then((r) => r.json())
-      .then((d) => setConnected((d as { connected: boolean }).connected))
+      .then((d) => {
+        setConnected(d.connected);
+        setRealtime(d.realtime);
+      })
       .catch(() => {});
     return () => controller.abort();
   }, []);
@@ -179,6 +192,7 @@ export default function Home() {
               count: turn.count,
               audience: turn.audience,
               context: turn.context,
+              scriptModel: turn.scriptModel,
             }),
             signal: controller.signal,
           });
@@ -216,6 +230,7 @@ export default function Home() {
               update(turn.id, {
                 phase: `Creating the visuals · ${done} of ${working.slides.length}`,
               }),
+            turn.imageModel,
           );
           if (failures.length)
             throw new Error(
@@ -277,6 +292,8 @@ export default function Home() {
         context: conversationContext(turnsRef.current),
         status: 'thinking',
         phase: 'Thinking about your question…',
+        scriptModel,
+        imageModel: visuals === 'simple' ? undefined : visuals,
         simple: visuals === 'simple',
         ...(example
           ? {
@@ -286,6 +303,7 @@ export default function Home() {
             }
           : {}),
       };
+      setVideos(false);
       replace([...turnsRef.current, turn]);
       if (example) setAutoPlayId(turn.id);
       setQuestion('');
@@ -293,7 +311,7 @@ export default function Home() {
       setAtBottom(true);
       return runTurn(turn);
     },
-    [voice, visuals, replace, runTurn],
+    [voice, visuals, scriptModel, replace, runTurn],
   );
   const actions = useRef({ send });
   useEffect(() => {
@@ -482,7 +500,9 @@ export default function Home() {
           >
             <SlidersHorizontal size={17} />
             <span>Settings</span>
-            {(audience !== 'curious' || visuals !== 'illustrated') && <i />}
+            {(audience !== 'curious' ||
+              visuals !== IMAGE_MODELS[0].value ||
+              scriptModel !== SCRIPT_MODELS[0].value) && <i />}
           </button>
           {busyId ? (
             <button
@@ -517,7 +537,7 @@ export default function Home() {
     </div>
   );
   return (
-    <div className="chat-app">
+    <div className={turns.length ? 'chat-app' : 'chat-app live'}>
       <header className="chat-header">
         <button
           className="brand"
@@ -529,6 +549,16 @@ export default function Home() {
           Videogram
         </button>
         <div className="header-actions">
+          {!turns.length && (
+            <button
+              className="text-button videos-button"
+              aria-label="Videos"
+              onClick={() => setVideos(true)}
+            >
+              <Clapperboard size={18} />
+              <span>Videos</span>
+            </button>
+          )}
           <ChatLibrary locked={locked} turns={turns} onOpen={showChat} />
           {turns.length > 0 && (
             <button
@@ -539,6 +569,16 @@ export default function Home() {
             >
               <Plus size={18} />
               <span>New chat</span>
+            </button>
+          )}
+          {!turns.length && (
+            <button
+              className="icon-button"
+              aria-label="Settings"
+              title="Settings"
+              onClick={() => setSettings(true)}
+            >
+              <SlidersHorizontal size={19} />
             </button>
           )}
           <button
@@ -559,63 +599,16 @@ export default function Home() {
         }}
       >
         {!turns.length ? (
-          <section className="chat-welcome" aria-label="Start a conversation">
-            <div className="welcome-intro">
-              <h1>
-                What are you{' '}
-                <em>
-                  curious
-                  <svg viewBox="0 0 148 12" aria-hidden="true">
-                    <path d="M3 9 Q58 -2 145 5 Q81 2 25 11" />
-                  </svg>
-                </em>{' '}
-                about?
-              </h1>
-              <p>Ask a question and get a short, narrated video.</p>
-            </div>
-            {composer}
-            <section className="examples" aria-labelledby="examples-heading">
-              <h2 id="examples-heading">Watch an example</h2>
-              <div className="example-list">
-                {exampleIds.map((id) => {
-                  const { deck, topic, seconds } = examples[id];
-                  return (
-                    <button
-                      key={id}
-                      className="example-card"
-                      aria-label={`Watch example: ${deck.title}`}
-                      onClick={() => submit(deck.title, id)}
-                    >
-                      <span className="cover">
-                        <Image
-                          unoptimized
-                          src={`/demo/${id}.webp`}
-                          alt=""
-                          width={960}
-                          height={540}
-                        />
-                        <span className="cover-play">
-                          <Play size={14} fill="currentColor" />
-                        </span>
-                        <span className="duration">{formatTime(seconds)}</span>
-                      </span>
-                      <span className="example-text">
-                        <strong>{deck.title}</strong>
-                        <span>
-                          {topic} · {deck.slides.length} slides
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-            {connected === false && (
-              <button className="demo-note" onClick={() => setHelp(true)}>
-                Demo mode <span>Connect OpenRouter</span>
-              </button>
-            )}
-          </section>
+          <LiveScene
+            key={chatVersion}
+            connected={connected}
+            realtime={realtime}
+            visuals={visuals}
+            scriptModel={scriptModel}
+            voice={voice}
+            callVoice={callVoice}
+            onVideo={(id) => submit(examples[id].deck.title, id)}
+          />
         ) : (
           <div
             className="conversation"
@@ -681,11 +674,62 @@ export default function Home() {
         )}
       </main>
       {turns.length > 0 && composer}
+      <Dialog open={videos} onOpenChange={setVideos}>
+        <DialogContent className="video-gallery">
+          <DialogTitle>Videos</DialogTitle>
+          <DialogDescription>
+            Make a narrated video or watch a short lesson.
+          </DialogDescription>
+          {composer}
+          <section className="examples" aria-labelledby="examples-heading">
+            <h2 id="examples-heading">Watch an example</h2>
+            <div className="example-list">
+              {exampleIds.map((id) => {
+                const { deck, topic, seconds } = examples[id];
+                return (
+                  <button
+                    key={id}
+                    className="example-card"
+                    aria-label={`Watch example: ${deck.title}`}
+                    onClick={() => submit(deck.title, id)}
+                  >
+                    <span className="cover">
+                      <Image
+                        unoptimized
+                        src={`/demo/${id}.webp`}
+                        alt=""
+                        width={960}
+                        height={540}
+                      />
+                      <span className="cover-play">
+                        <Play size={14} fill="currentColor" />
+                      </span>
+                      <span className="duration">{formatTime(seconds)}</span>
+                    </span>
+                    <span className="example-text">
+                      <strong>{deck.title}</strong>
+                      <span>
+                        {topic} · {deck.slides.length} slides
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+          {connected === false && (
+            <button className="demo-note" onClick={() => setHelp(true)}>
+              Demo mode <span>Connect OpenRouter</span>
+            </button>
+          )}
+        </DialogContent>
+      </Dialog>
       <Dialog open={settings} onOpenChange={setSettings}>
         <DialogContent className="settings-dialog">
-          <DialogTitle>Video replies</DialogTitle>
+          <DialogTitle>Voice and visuals</DialogTitle>
           <DialogDescription>
-            These choices apply to your next message.
+            Choose the models for typed answers and videos. Live calls use GPT
+            Realtime 2 with the call voice below.
           </DialogDescription>
           <div className="setting-row">
             <span>Explain it for</span>
@@ -701,20 +745,50 @@ export default function Home() {
             />
           </div>
           <div className="setting-row">
-            <span>Visuals</span>
+            <span>Script</span>
+            <Choice
+              label="Script model"
+              value={scriptModel}
+              onChange={setScriptModel}
+              items={[...SCRIPT_MODELS]}
+            />
+          </div>
+          <div className="setting-row">
+            <span>Slides</span>
             <Choice
               label="Visual style"
               value={visuals}
               onChange={setVisuals}
               items={[
-                { value: 'illustrated', label: 'AI illustrations' },
+                ...IMAGE_MODELS,
                 { value: 'simple', label: 'Simple slides' },
               ]}
             />
           </div>
+          <div className="setting-row">
+            <span>Voice</span>
+            <Choice
+              label="Voice and model"
+              value={voice}
+              onChange={setVoice}
+              items={[...VOICE_OPTIONS]}
+            />
+          </div>
+          <div className="setting-row">
+            <span>Call voice</span>
+            <Choice
+              label="Call voice"
+              value={callVoice}
+              onChange={setCallVoice}
+              items={CALL_VOICES.map((value) => ({
+                value,
+                label: value === 'marin' ? 'Marin' : 'Cedar',
+              }))}
+            />
+          </div>
           <p>
-            Simple slides skip image generation. You still get a narrated video
-            with titles and key ideas.
+            Changes apply to your next message or call. Simple slides skip image
+            generation. Example videos include their own narration.
           </p>
           <button className="primary-button" onClick={() => setSettings(false)}>
             Done
@@ -724,11 +798,11 @@ export default function Home() {
       <Dialog open={help} onOpenChange={setHelp}>
         <DialogContent className="help-dialog">
           <DialogTitle>
-            {connected === false ? 'Demo mode' : 'About Videogram'}
+            {connected === false && !realtime ? 'Demo mode' : 'About Videogram'}
           </DialogTitle>
           <DialogDescription>
-            Watch any example for free. With an OpenRouter connection you can
-            ask your own questions and follow up in the same chat.
+            Try a picture, a forecast or an illustrated explanation. Open Videos
+            to make, edit and save narrated lessons.
           </DialogDescription>
           {connected === false && (
             <p>
@@ -738,9 +812,16 @@ export default function Home() {
             </p>
           )}
           <p>
-            Choose a length, voice, audience and visual style before sending.
-            OpenRouter processes your question and recent replies to generate
-            the script, images and audio. Usage may incur charges.
+            Start call shares microphone audio and recent messages with OpenAI.
+            You can interrupt at any time. Calls need{' '}
+            <code>OPENAI_API_KEY</code> on the server. OpenRouter processes
+            questions, context and illustration requests for generated replies.
+            Usage may incur charges.
+          </p>
+          <p>
+            Forecasts send your chosen city to Open-Meteo. “Show on mornings”
+            saves that city on this device and checks the weather when you open
+            Videogram between 5 am and noon.
           </p>
           <p>
             Play, edit or download each video and its transcript. Save chat

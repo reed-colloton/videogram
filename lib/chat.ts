@@ -7,6 +7,8 @@ export type ChatTurn = {
   count: number;
   audience: string;
   voice: string;
+  scriptModel?: string;
+  imageModel?: string;
   context: ConversationMessage[];
   status: 'thinking' | 'images' | 'audio' | 'ready' | 'error' | 'cancelled';
   phase: string;
