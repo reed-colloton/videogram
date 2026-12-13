@@ -1,3 +1,4 @@
+import type { ExampleId } from './examples';
 import type { Deck } from './deck';
 import type { ConversationMessage } from './conversation';
 export type ChatTurn = {
@@ -6,11 +7,14 @@ export type ChatTurn = {
   count: number;
   audience: string;
   voice: string;
+  scriptModel?: string;
+  imageModel?: string;
   context: ConversationMessage[];
   status: 'thinking' | 'images' | 'audio' | 'ready' | 'error' | 'cancelled';
   phase: string;
   deck?: Deck;
   clips?: Blob[];
-  sample?: boolean;
+  sample?: ExampleId;
+  simple?: boolean;
   error?: string;
 };

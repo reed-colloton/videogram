@@ -20,7 +20,7 @@ try {
   };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
-} catch (error) {
+} catch {
   // Do not print SDK errors or environment values, which may contain secrets.
   console.error(
     'Videogram could not start. Check runtime configuration, Secret Manager access, and the production build.',

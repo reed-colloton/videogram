@@ -25,13 +25,13 @@ const validResponse = () => ({
     },
   ],
 });
-test('OpenRouter lesson request uses strict chat schema and compatible routing', () => {
+void test('OpenRouter lesson request uses strict chat schema and compatible routing', () => {
   const request = lessonRequest({
     question: 'Why is the sky blue?',
     count: 2,
     audience: 'kids',
   });
-  assert.equal(request.model, 'google/gemini-3.8-flash');
+  assert.equal(request.model, 'google/gemini-4-neon');
   assert.deepEqual(request.reasoning, { effort: 'high', exclude: true });
   assert.equal(request.messages[1].content, 'Why is the sky blue?');
   assert.match(request.messages[0].content, /children ages 8 to 12/);
@@ -42,7 +42,24 @@ test('OpenRouter lesson request uses strict chat schema and compatible routing',
     2,
   );
 });
-test('speech maps both UI voices to the selected speech model and MP3', () => {
+void test('script model selection is limited to supported providers', () => {
+  const request = { question: 'Why?', count: 2, audience: 'curious' };
+  const scriptModel = 'google/gemini-3.8-flash';
+  assert.equal(lessonRequest({ ...request, scriptModel }).model, scriptModel);
+  for (const invalid of ['arbitrary', null, {}, '']) {
+    assert.throws(
+      () => lessonRequest({ ...request, scriptModel: invalid }),
+      /supported model/,
+    );
+  }
+});
+void test('Eleven v4 is the default and all supported voices request MP3', () => {
+  assert.deepEqual(speechRequest({ voice: DEFAULT_VOICE, text: 'Hi' }), {
+    model: 'elevenlabs/eleven-v4',
+    voice: 'george',
+    input: 'Hi',
+    response_format: 'mp3',
+  });
   for (const voice of VOICE_OPTIONS) {
     const request = speechRequest({ text: ' Hello ', voice: voice.value });
     assert.equal(request.model, voice.model);
@@ -53,14 +70,14 @@ test('speech maps both UI voices to the selected speech model and MP3', () => {
   assert.throws(() => speechRequest({ text: 'Hello', voice: 'marin' }));
   assert.equal(DEFAULT_VOICE, VOICE_OPTIONS[0].value);
 });
-test('parses completed lessons and validates exact slide count', () => {
+void test('parses completed lessons and validates exact slide count', () => {
   assert.deepEqual(parseLessonResponse(validResponse(), 5), plannedDemo);
   assert.throws(
     () => parseLessonResponse(validResponse(), 2),
     /requested slides/,
   );
 });
-test('handles errors even in HTTP 200 bodies and rejects incomplete answers', () => {
+void test('handles errors even in HTTP 200 bodies and rejects incomplete answers', () => {
   assert.throws(
     () => parseLessonResponse({ error: { code: 402 } }, 5),
     (e: unknown) => e instanceof GenerationError && e.status === 402,
@@ -107,13 +124,13 @@ test('handles errors even in HTTP 200 bodies and rejects incomplete answers', ()
   ])
     assert.throws(() => parseLessonResponse(response, 5));
 });
-test('billing and access errors remain actionable without exposing provider bodies', () => {
+void test('billing and access errors remain actionable without exposing provider bodies', () => {
   assert.equal(providerFailure(402).status, 402);
   assert.match(providerFailure(402).message, /credits/);
   assert.match(providerFailure(401).message, /API key/);
   assert.equal(providerFailure(503).status, 503);
 });
-test('transport sends the key only to OpenRouter and preserves cancellation', async (t) => {
+void test('transport sends the key only to OpenRouter and preserves cancellation', async (t) => {
   let seenUrl = '';
   let seen: RequestInit | undefined;
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {

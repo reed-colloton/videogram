@@ -8,6 +8,8 @@ Videogram runs on App Engine Standard with Node.js 24. This repository only prep
 
 The runtime loads the OpenRouter API key from the Secret Manager secret `videogram-openrouter-api-key`, using its service account. `OPENROUTER_SECRET_NAME` can change that secret ID. The key is loaded once per instance; restart/deploy a new version after rotating it. Do not put the key in `app.yaml`, source files, or build environment variables.
 
+For voice calls, create a second secret containing the OpenAI key and grant the runtime service account access to that secret. Set `OPENAI_SECRET_NAME` to its secret ID in the App Engine environment. Omit this setting to use browser dictation. The browser must be able to reach OpenAI over WebRTC. The server handles the initial session exchange and never sends API keys to the browser.
+
 Google IAP protects hosted access. Paid API routes verify the signed `x-goog-iap-jwt-assertion` (signature, issuer, audience, expiry), even if the proxy is accidentally disabled. The expected audience is derived from App Engine project metadata, or can be supplied as `IAP_AUDIENCE=/projects/PROJECT_NUMBER/apps/PROJECT_ID`. Only `npm run dev` bypasses login. Local `npm start` previews the production build and example; paid production requests still require IAP.
 
 ## Prepare your Google Cloud project
@@ -62,6 +64,6 @@ For an app's very first version, App Engine can route traffic to it even with `-
 
 ## Operational notes
 
-Chats and media stay in browser memory. Refreshing clears them. Video downloads render in the browser; App Engine handles script, image, and speech requests separately. Each provider request is bounded to 120–180 seconds, within Standard's 10-minute request limit. No disk persistence, database, or background video worker is required. Restrict IAP access and set an OpenRouter key spending limit appropriate for your usage.
+Unsaved chats and media stay in browser memory. Saved videos use IndexedDB on that device. Morning forecast preferences use local storage. Downloads render in the browser. App Engine handles text, image and speech requests separately, with 120–180 second timeouts. Call setup has a 20-second timeout. No disk persistence, database, or background video worker is required. Restrict IAP access and set an OpenRouter key spending limit appropriate for your usage.
 
 References: [Node runtime](https://docs.cloud.google.com/appengine/docs/standard/nodejs/runtime), [custom builds](https://docs.cloud.google.com/appengine/docs/standard/nodejs/running-custom-build-step), [signed IAP headers](https://docs.cloud.google.com/iap/docs/signed-headers-howto), [Secret Manager](https://docs.cloud.google.com/secret-manager/docs/access-secret-version).

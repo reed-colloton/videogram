@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const key = getKey();
   if (!key)
     return jsonError(
-      'An OpenRouter API connection is needed to voice new or edited narration. The original example includes a ready-to-play demo voice.',
+      'An OpenRouter API connection is needed to voice new or edited narration. The example videos include narration.',
       503,
     );
   try {

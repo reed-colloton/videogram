@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const key = getKey();
   if (!key)
     return jsonError(
-      'AI generation is not connected yet. You can explore, play, and export the example lesson. Connect an OpenRouter API key to create answers to new questions.',
+      'AI generation is not connected yet. You can explore, play, and export the example lessons. Connect an OpenRouter API key to create answers to new questions.',
       503,
     );
   try {

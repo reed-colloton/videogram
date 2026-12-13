@@ -1,4 +1,9 @@
+const ELEVEN_V4 = 'elevenlabs/eleven-v4';
 export const VOICE_OPTIONS = [
+  { value: 'george', label: 'George · Eleven v4', model: ELEVEN_V4 },
+  { value: 'sarah', label: 'Sarah · Eleven v4', model: ELEVEN_V4 },
+  { value: 'alice', label: 'Alice · Eleven v4', model: ELEVEN_V4 },
+  { value: 'brian', label: 'Brian · Eleven v4', model: ELEVEN_V4 },
   {
     value: 'longanlingxin',
     label: 'Warm · Qwen',

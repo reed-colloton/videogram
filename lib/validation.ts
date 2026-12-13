@@ -1,3 +1,4 @@
+import { SCRIPT_MODELS, selectedModel } from './models.ts';
 import type { Deck, Slide } from './deck';
 import { VOICE_OPTIONS } from './voices.ts';
 import { validateContext } from './conversation.ts';
@@ -6,7 +7,7 @@ export const AUDIENCES = ['curious', 'kids', 'advanced'] as const;
 export function validateGeneration(input: unknown) {
   if (!input || typeof input !== 'object')
     throw new Error('Please enter a question.');
-  const { question, count, audience, context } = input as Record<
+  const { question, count, audience, context, scriptModel } = input as Record<
     string,
     unknown
   >;
@@ -33,6 +34,9 @@ export function validateGeneration(input: unknown) {
     question: question.trim(),
     count,
     audience,
+    ...(scriptModel === undefined
+      ? {}
+      : { scriptModel: selectedModel(SCRIPT_MODELS, scriptModel) }),
     ...(history.length ? { context: history } : {}),
   };
 }

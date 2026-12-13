@@ -1,6 +1,16 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { captionCues, webVtt } from '@/lib/captions';
 import {
+  useCallback,
+  useMemo,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Captions,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -13,6 +23,7 @@ import {
   Play,
   RotateCcw,
   Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   Dialog,
@@ -21,28 +32,51 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
-import { type Slide, estimatedDuration, formatTime } from '@/lib/deck';
-import { drawSlide } from '@/lib/render';
+import {
+  EXPORT_GAP,
+  EXPORT_LEAD_IN,
+  type Slide,
+  estimatedDuration,
+  formatTime,
+} from '@/lib/deck';
+import { drawSlide, loadCover } from '@/lib/render';
 import { download, exportVideo, filename } from '@/lib/media';
-import { loadSlideImage } from '@/lib/image-loading';
+import { hasMissingImages, loadSlideImage } from '@/lib/image-loading';
 import type { ChatTurn } from '@/lib/chat';
 
 function SlideView({
   slide,
+  sample,
   index,
   count,
 }: {
   slide: Slide;
+  sample?: ChatTurn['sample'];
   index: number;
   count: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!slide.imageUrl && canvas.current)
-      drawSlide(canvas.current, slide, index, count);
-  }, [slide, index, count]);
+    if (slide.imageUrl || !canvas.current) return;
+    const element = canvas.current;
+    drawSlide(element, slide, index, count);
+    if (!sample) return;
+    let cancelled = false;
+    void loadCover(sample, index)
+      .then((cover) => {
+        if (!cancelled && cover)
+          drawSlide(element, slide, index, count, undefined, cover);
+      })
+      .catch(() => {}); // The text layout works even if the artwork fails to load.
+    return () => {
+      cancelled = true;
+    };
+  }, [slide, sample, index, count]);
   return slide.imageUrl ? (
-    <img
+    <Image
+      unoptimized
+      width={1280}
+      height={720}
       className="slide-image"
       src={slide.imageUrl}
       alt={`${slide.title}. ${slide.body}. ${slide.points.join('. ')}`}
@@ -53,14 +87,19 @@ function SlideView({
       width={1280}
       height={720}
       className="slide-image"
-      role="img"
       aria-label={`${slide.title}. ${slide.body}. ${slide.points.join('. ')}`}
-    />
+    >
+      {slide.title}. {slide.body}. {slide.points.join('. ')}
+    </canvas>
   );
 }
 
 export function VideoReply({
   turn,
+  autoPlay,
+  onStarted,
+  onSimple,
+  connected,
   locked,
   playingId,
   onPlaying,
@@ -70,6 +109,10 @@ export function VideoReply({
   onEdit,
 }: {
   turn: ChatTurn;
+  autoPlay: boolean;
+  onStarted: () => void;
+  onSimple: () => void;
+  connected: boolean | null;
   locked: boolean;
   playingId: string | null;
   onPlaying: (id: string | null) => void;
@@ -78,11 +121,15 @@ export function VideoReply({
   onCancel: () => void;
   onEdit: (index: number, slide: Slide, redesign?: boolean) => void;
 }) {
+  const [captions, setCaptions] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [position, setPosition] = useState(0);
   const [active, setActive] = useState(0);
-  const [durations, setDurations] = useState<number[]>([]);
+  const [durations, setDurations] = useState<number[]>(
+    () => turn.deck?.slides.map(estimatedDuration) || [],
+  );
   const [measured, setMeasured] = useState(false);
   const [error, setError] = useState('');
   const [rendering, setRendering] = useState(false);
@@ -90,6 +137,7 @@ export function VideoReply({
   const [video, setVideo] = useState<{
     blob: Blob;
     url: string;
+    track: string;
     name: string;
   } | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -97,6 +145,7 @@ export function VideoReply({
   const [editError, setEditError] = useState('');
   const playback = useRef<{
     context: AudioContext;
+    gain: GainNode;
     sources: AudioBufferSourceNode[];
     controller: AbortController;
     frame: number;
@@ -107,6 +156,10 @@ export function VideoReply({
   const ready = turn.status === 'ready' && Boolean(turn.deck && turn.clips);
   const pending = ['thinking', 'images', 'audio'].includes(turn.status);
   const total = durations.reduce((sum, n) => sum + n, 0);
+  const cues = useMemo(
+    () => (turn.deck && ready ? captionCues(turn.deck, durations) : []),
+    [turn.deck, ready, durations],
+  );
   const stop = useCallback(() => {
     const current = playback.current;
     playback.current = null;
@@ -125,24 +178,22 @@ export function VideoReply({
     setPlaying(false);
     setPreparing(false);
   }, []);
-  useEffect(() => {
-    stop();
-    setPosition(0);
-    setActive(0);
-    setVideo(null);
-    setMeasured(false);
-    setDurations(turn.deck?.slides.map(estimatedDuration) || []);
-    return () => {
+  useEffect(
+    () => () => {
       stop();
       renderController.current?.abort();
-    };
-  }, [turn.deck, turn.clips, stop]);
+    },
+    [stop],
+  );
   useEffect(() => {
-    if (playingId !== turn.id) stop();
+    if (playingId === turn.id) return stop;
   }, [playingId, turn.id, stop]);
   useEffect(
     () => () => {
-      if (video) URL.revokeObjectURL(video.url);
+      if (video) {
+        URL.revokeObjectURL(video.url);
+        URL.revokeObjectURL(video.track);
+      }
     },
     [video],
   );
@@ -177,12 +228,23 @@ export function VideoReply({
     }
     const session = {
       context,
+      gain: context.createGain(),
       controller,
       sources: [] as AudioBufferSourceNode[],
       frame: 0,
     };
+    session.gain.gain.value = muted ? 0 : 1;
+    session.gain.connect(context.destination);
     playback.current = session;
     try {
+      if (
+        autoPlay &&
+        context.state === 'suspended' &&
+        !navigator.userActivation?.hasBeenActive
+      ) {
+        stop();
+        return;
+      }
       await context.resume();
       const [buffers] = await Promise.all([
         Promise.all(
@@ -216,7 +278,7 @@ export function VideoReply({
         if (offset + buffer.duration > from) {
           const source = context.createBufferSource();
           source.buffer = buffer;
-          source.connect(context.destination);
+          source.connect(session.gain);
           source.start(
             start + Math.max(0, offset - from),
             Math.max(0, from - offset),
@@ -250,6 +312,16 @@ export function VideoReply({
       if (playback.current === session) stop();
     }
   }
+  const playExample = useEffectEvent(() => {
+    onStarted();
+    void play();
+  });
+  useEffect(() => {
+    if (!autoPlay || !ready || locked) return;
+    const id = requestAnimationFrame(() => playExample());
+    return () => cancelAnimationFrame(id);
+  }, [autoPlay, ready, locked]);
+
   async function saveVideo() {
     if (video) {
       download(video.blob, video.name);
@@ -275,6 +347,7 @@ export function VideoReply({
     try {
       context = new AudioContext();
       await context.resume();
+      let clipLengths = durations;
       const blob = await exportVideo(
         turn.deck,
         turn.clips,
@@ -282,13 +355,23 @@ export function VideoReply({
         controller.signal,
         (p) => setProgress(p),
         (lengths) => {
+          clipLengths = lengths;
           setDurations(lengths);
           setMeasured(true);
         },
+        turn.sample,
       );
       controller.signal.throwIfAborted();
       const name = `${filename(turn.deck.title)}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
-      setVideo({ blob, url: URL.createObjectURL(blob), name });
+      const track = new Blob([webVtt(turn.deck, clipLengths)], {
+        type: 'text/vtt',
+      });
+      setVideo({
+        blob,
+        url: URL.createObjectURL(blob),
+        name,
+        track: URL.createObjectURL(track),
+      });
       download(blob, name);
     } catch (e) {
       if (!controller.signal.aborted)
@@ -308,7 +391,6 @@ export function VideoReply({
     return (
       <div
         className={`reply-pending ${pending ? '' : 'reply-failed'}`}
-        role="status"
         aria-live="polite"
       >
         <div className="pending-visual">
@@ -338,6 +420,19 @@ export function VideoReply({
               The work completed so far is saved here.
             </p>
           )}
+          {!pending &&
+            !turn.sample &&
+            !turn.simple &&
+            turn.deck &&
+            hasMissingImages(turn.deck.slides) && (
+              <button
+                disabled={locked}
+                className="text-button"
+                onClick={onSimple}
+              >
+                Use simple slides for missing images
+              </button>
+            )}
           {pending ? (
             <button className="text-button" onClick={onCancel}>
               Stop response
@@ -381,15 +476,43 @@ export function VideoReply({
             preload="metadata"
             aria-label={deck.title}
             onPlay={() => onPlaying(turn.id)}
-          />
+            onTimeUpdate={(e) => {
+              let time = e.currentTarget.currentTime - EXPORT_LEAD_IN;
+              let i = 0;
+              while (
+                i < durations.length - 1 &&
+                time >= durations[i] + EXPORT_GAP
+              ) {
+                time -= durations[i] + EXPORT_GAP;
+                i++;
+              }
+              setActive(i);
+            }}
+          >
+            <track
+              kind="captions"
+              label="Narration"
+              src={video.track}
+              default={captions}
+            />
+          </video>
         ) : (
           <>
             <div className="video-picture">
               <SlideView
                 slide={slide}
+                sample={turn.sample}
                 index={active}
                 count={deck.slides.length}
               />
+              {captions && playing && (
+                <span className="subtitle">
+                  {
+                    cues.find((c) => position >= c.start && position < c.end)
+                      ?.text
+                  }
+                </span>
+              )}
               {!playing && (
                 <button
                   className="video-play-overlay"
@@ -431,7 +554,7 @@ export function VideoReply({
               </button>
               <span className="video-time">
                 {formatTime(position)} / {!measured && '≈'}
-                {formatTime(total)}
+                {formatTime(Math.round(total))}
               </span>
               <input
                 type="range"
@@ -443,13 +566,27 @@ export function VideoReply({
                 onChange={(e) => seek(Number(e.target.value))}
                 disabled={locked}
                 aria-label="Seek video"
-                aria-valuetext={`${formatTime(position)} of ${formatTime(total)}`}
+                aria-valuetext={`${formatTime(position)} of ${formatTime(Math.round(total))}`}
               />
-              <Volume2
-                size={17}
-                className="volume-icon"
-                aria-label="Narrated video"
-              />
+              <button
+                className="player-button"
+                aria-label="Captions"
+                aria-pressed={captions}
+                onClick={() => setCaptions(!captions)}
+              >
+                <Captions size={19} />
+              </button>
+              <button
+                className="player-button"
+                aria-label={muted ? 'Unmute' : 'Mute'}
+                onClick={() => {
+                  if (playback.current)
+                    playback.current.gain.gain.value = muted ? 1 : 0;
+                  setMuted(!muted);
+                }}
+              >
+                {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+              </button>
               <button
                 className="player-button"
                 aria-label="Fullscreen video"
@@ -489,13 +626,16 @@ export function VideoReply({
               <section key={i}>
                 <button
                   className="transcript-chapter"
+                  aria-current={active === i && !video ? 'step' : undefined}
                   onClick={() => {
                     const time = durations
                       .slice(0, i)
                       .reduce((sum, n) => sum + n, 0);
                     if (nativeVideo.current)
-                      nativeVideo.current.currentTime = 0.15 + time + i * 0.25;
+                      nativeVideo.current.currentTime =
+                        EXPORT_LEAD_IN + time + i * EXPORT_GAP;
                     else seek(time);
+                    frame.current?.scrollIntoView({ block: 'center' });
                   }}
                 >
                   <span>{String(i + 1).padStart(2, '0')}</span>
@@ -548,7 +688,7 @@ export function VideoReply({
         </button>
       </div>
       {rendering && (
-        <div className="download-progress" role="status">
+        <div className="download-progress" aria-live="polite">
           <div>
             <LoaderCircle size={15} className="spinning" />
             <span>Preparing download · {progress}%</span>
@@ -673,8 +813,10 @@ export function VideoReply({
                 ))}
               </div>
               <label>
-                Narration
+                Narration{' '}
+                {connected === false && '(connect OpenRouter to edit)'}
                 <textarea
+                  readOnly={connected === false}
                   required
                   rows={4}
                   maxLength={1800}
@@ -684,7 +826,7 @@ export function VideoReply({
                   }
                 />
               </label>
-              {!turn.sample && (
+              {!turn.sample && !turn.simple && (
                 <label>
                   Visual direction
                   <textarea
@@ -704,7 +846,7 @@ export function VideoReply({
                 </p>
               )}
               <div className="edit-footer">
-                {!turn.sample && (
+                {!turn.sample && !turn.simple && (
                   <button
                     type="button"
                     className="text-button"

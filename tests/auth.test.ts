@@ -30,7 +30,7 @@ function token(overrides = {}, headerOverrides = {}) {
 }
 const verify = (jwt: string, aud: string) => verifyIapToken(jwt, aud, keys);
 
-test('local development needs no login, while production and App Engine never bypass auth', async () => {
+void test('local development needs no login, while production and App Engine never bypass auth', async () => {
   const request = new Request('http://localhost:3000/api/generate');
   assert.equal(
     await authorizationError(request, { NODE_ENV: 'development' }, verify),
@@ -63,7 +63,7 @@ test('local development needs no login, while production and App Engine never by
   );
 });
 
-test('production accepts a cryptographically valid IAP assertion for this app', async () => {
+void test('production accepts a cryptographically valid IAP assertion for this app', async () => {
   const request = new Request('https://app.example/api/generate', {
     headers: { 'x-goog-iap-jwt-assertion': token() },
   });
@@ -77,7 +77,7 @@ test('production accepts a cryptographically valid IAP assertion for this app', 
   );
 });
 
-test('IAP validation rejects wrong audiences, issuers, expiry, signature, algorithm, and missing subject', async () => {
+void test('IAP validation rejects wrong audiences, issuers, expiry, signature, algorithm, and missing subject', async () => {
   const now = Math.floor(Date.now() / 1000);
   const good = token();
   const invalidSignature = `${good.slice(0, good.lastIndexOf('.') + 1)}${Buffer.alloc(64).toString('base64url')}`;
@@ -105,7 +105,7 @@ test('IAP validation rejects wrong audiences, issuers, expiry, signature, algori
   }
 });
 
-test('unsigned identity headers and former Sites headers grant no access', async () => {
+void test('unsigned identity headers and former Sites headers grant no access', async () => {
   const request = new Request('https://app.example/api/generate', {
     headers: {
       'x-goog-authenticated-user-email':

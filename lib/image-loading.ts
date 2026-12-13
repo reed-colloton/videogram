@@ -44,6 +44,7 @@ export async function requestSlideImage(
   deck: Deck,
   index: number,
   signal: AbortSignal,
+  imageModel?: string,
 ) {
   const { imageUrl: _previous, ...slide } = deck.slides[index];
   const response = await fetch('/api/slide-image', {
@@ -51,6 +52,7 @@ export async function requestSlideImage(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       title: deck.title,
+      imageModel,
       slide,
       index,
       count: deck.slides.length,
@@ -81,6 +83,7 @@ export async function generateSlideImages(
   signal: AbortSignal,
   onImage: (index: number, url: string) => void,
   onProgress: (done: number) => void,
+  imageModel?: string,
 ) {
   let cursor = 0,
     done = 0;
@@ -95,7 +98,7 @@ export async function generateSlideImages(
         continue;
       }
       try {
-        const url = await requestSlideImage(deck, index, signal);
+        const url = await requestSlideImage(deck, index, signal, imageModel);
         onImage(index, url);
       } catch (e) {
         if (signal.aborted) throw e;
