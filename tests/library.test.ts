@@ -5,7 +5,12 @@ import { test } from 'node:test';
 
 import type { ChatTurn } from '../lib/chat.ts';
 import { conversationContext } from '../lib/conversation.ts';
-import { exampleAudio, exampleIds, examples } from '../lib/examples.ts';
+import {
+  exampleArt,
+  exampleAudio,
+  exampleIds,
+  examples,
+} from '../lib/examples.ts';
 import { deleteChat, listChats, openChat, saveChat } from '../lib/library.ts';
 import { validateDeck } from '../lib/validation.ts';
 
@@ -18,6 +23,12 @@ void test('all example decks validate and have local art and narration for every
     );
     assert.equal(art.toString('ascii', 8, 12), 'WEBP');
     for (const [i, slide] of deck.slides.entries()) {
+      if (id === 'gps' || id === 'sunglasses') {
+        const file = await readFile(
+          new URL(`../public${exampleArt(id, i)}`, import.meta.url),
+        );
+        assert.equal(file.toString('ascii', 8, 12), 'WEBP');
+      }
       const path = exampleAudio(id, i, slide.narration);
       assert.match(path!, /^\/demo\/[a-z]+-\d+.mp3$/);
       const clip = await readFile(new URL(`../public${path}`, import.meta.url));

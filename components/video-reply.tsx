@@ -60,11 +60,11 @@ function SlideView({
     if (slide.imageUrl || !canvas.current) return;
     const element = canvas.current;
     drawSlide(element, slide, index, count);
-    if (!sample || (index !== 0 && index !== count - 1)) return;
+    if (!sample) return;
     let cancelled = false;
-    void loadCover(sample)
+    void loadCover(sample, index)
       .then((cover) => {
-        if (!cancelled)
+        if (!cancelled && cover)
           drawSlide(element, slide, index, count, undefined, cover);
       })
       .catch(() => {}); // The text layout works even if the artwork fails to load.

@@ -80,7 +80,89 @@ const waves: Deck = {
   ],
 };
 
+const gps: Deck = {
+  title: 'How does GPS find you?',
+  slides: [
+    {
+      eyebrow: 'THE BLUE DOT',
+      title: 'Your phone listens to space',
+      body: 'GPS satellites broadcast where they are and when each signal left.',
+      points: ['Orbiting clocks', 'Radio signals', 'Your receiver'],
+      narration:
+        'You’re hiking with no cell service. How can the blue dot still move on a map you downloaded? Your phone is listening to satellites. Each one broadcasts information about its orbit, along with a precise time stamp. Your phone never needs to send a message back.',
+    },
+    {
+      eyebrow: 'SIGNAL TRAVEL TIME',
+      title: 'A stopwatch for light',
+      body: 'In 70 milliseconds, a radio signal travels about 21,000 kilometers.',
+      points: ['Travel time', 'Speed of light', 'Distance'],
+      narration:
+        'Imagine a signal takes seventy thousandths of a second to reach you. Radio waves travel at about three hundred thousand kilometers per second. Multiply those numbers, and the satellite was roughly twenty-one thousand kilometers away when it sent the signal.',
+    },
+    {
+      eyebrow: 'THE GEOMETRY',
+      title: 'Where the distances agree',
+      body: 'Each distance puts you on the surface of an imaginary sphere around a satellite.',
+      points: ['One sphere', 'A shared circle', 'Possible locations'],
+      narration:
+        'Suppose the clocks agree perfectly. Knowing one distance puts you somewhere on a giant sphere. A second sphere cuts the first along a circle. A third can narrow that circle down to two points. Usually only one makes sense for a hiker on Earth.',
+    },
+    {
+      eyebrow: 'THE FOURTH SIGNAL',
+      title: 'Your clock is part of the puzzle',
+      body: 'Four satellite signals let the receiver solve for three position coordinates and its clock error.',
+      points: ['Position', 'Clock correction', 'Map location'],
+      narration:
+        'Here’s the catch. A tiny error in your phone’s clock affects every distance estimate. Even a millionth of a second means about three hundred meters. With a fourth satellite, your phone can work out its clock error and its position together. There’s your blue dot.',
+    },
+  ],
+};
+
+const sunglasses: Deck = {
+  title: 'How do sunglasses cut glare?',
+  slides: [
+    {
+      eyebrow: 'ON THE WATER',
+      title: 'Why the lake looks silver',
+      body: 'Sunlight reflecting off the surface can overwhelm the light coming from under the water.',
+      points: ['Sunlight', 'Reflection', 'Glare'],
+      narration:
+        'You’re standing on a dock. The lake looks like a sheet of silver. Put on polarized sunglasses, and suddenly you can see rocks under the water. How did the glasses dim the reflection while letting you see what’s underneath?',
+    },
+    {
+      eyebrow: 'POLARIZATION',
+      title: 'Glare has a direction',
+      body: 'Light reflected from a lake at an angle often has a strong horizontal polarization.',
+      points: ['Many orientations', 'Flat surface', 'Horizontal glare'],
+      narration:
+        'Light is a wave. Its electric field can vibrate in different directions. In sunlight, those directions are mixed. When light bounces off a flat lake at just the right angle, much of the reflected light vibrates horizontally, parallel to the water.',
+    },
+    {
+      eyebrow: 'THE LENS TEST',
+      title: 'Give the lens a quarter turn',
+      body: 'An upright polarized lens passes mostly vertically polarized light, cutting horizontal glare.',
+      points: ['Hold upright', 'Rotate 90°', 'Watch the reflection'],
+      narration:
+        'Hold the glasses in front of you and look through one lens at the reflection. Upright, the filter blocks much of that horizontal glare. Now turn the glasses sideways. The filter turns too, and the bright reflection comes back into view.',
+    },
+    {
+      eyebrow: 'CHOOSING A PAIR',
+      title: 'Check the UV label, too',
+      body: 'Look for UV400 or 100% UVA and UVB protection, even on dark or polarized lenses.',
+      points: [
+        'Tint dims light',
+        'Polarization cuts glare',
+        'UV filters protect',
+      ],
+      narration:
+        'When you pick a pair, check three things. Tint controls how bright the world looks. Polarization cuts reflected glare. And ultraviolet protection shields your eyes from light you can’t see. Look for a label that says U V four hundred, or one hundred percent U V A and U V B protection.',
+    },
+  ],
+};
+
 export const examples = {
+  gps: { deck: gps, topic: 'Navigation', seconds: 66 },
+  sunglasses: { deck: sunglasses, topic: 'Optics', seconds: 60 },
   eclipse: { deck: eclipse, topic: 'Astronomy', seconds: 54 },
   waves: { deck: waves, topic: 'Ocean science', seconds: 65 },
   internet: { deck: demo, topic: 'Technology', seconds: 76 },
@@ -92,4 +174,11 @@ export function exampleAudio(id: ExampleId, index: number, narration: string) {
   if (narration !== examples[id].deck.slides[index]?.narration) return;
   const prefix = id === 'internet' ? 'slide' : id;
   return `/demo/${prefix}-${index + 1}.mp3`;
+}
+
+export function exampleArt(id: ExampleId, index: number) {
+  if (index === 0) return `/demo/${id}.webp`;
+  if (id === 'gps' || id === 'sunglasses')
+    return `/demo/${id}-${index + 1}.webp`;
+  if (index === examples[id].deck.slides.length - 1) return `/demo/${id}.webp`;
 }

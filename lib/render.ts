@@ -1,9 +1,11 @@
 import type { Slide } from './deck';
-import type { ExampleId } from './examples';
+import { exampleArt, type ExampleId } from './examples';
 
-export async function loadCover(sample: ExampleId) {
+export async function loadCover(sample: ExampleId, index: number) {
+  const path = exampleArt(sample, index);
+  if (!path) return;
   const image = new Image();
-  image.src = `/demo/${sample}.webp`;
+  image.src = path;
   await image.decode();
   return image;
 }
@@ -78,7 +80,7 @@ export function drawSlide(
   const fg = dark ? '#faf9f6' : '#191933';
   const muted = dark ? '#d1d1e4' : '#48485f';
   const accent = dark ? '#b4b2ff' : '#4946dd';
-  const illustrated = dark && cover;
+  const illustrated = cover;
   const width = illustrated ? 670 : 1152;
   const left = 64;
   ctx.fillStyle = dark ? '#191933' : '#faf9f6';

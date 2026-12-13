@@ -103,9 +103,13 @@ export async function exportVideo(
         : Promise.resolve(undefined),
     ),
   );
-  const cover = sample
-    ? await loadCover(sample).catch(() => undefined)
-    : undefined;
+  const covers = sample
+    ? await Promise.all(
+        deck.slides.map((_, index) =>
+          loadCover(sample, index).catch(() => undefined),
+        ),
+      )
+    : [];
   onDurations?.(buffers.map((buffer) => buffer.duration));
   signal.throwIfAborted();
   if (document.hidden)
@@ -119,7 +123,7 @@ export async function exportVideo(
     0,
     deck.slides.length,
     slideImages[0],
-    cover,
+    covers[0],
   );
   const dest = context.createMediaStreamDestination();
   const video = canvas.captureStream(30);
@@ -210,7 +214,7 @@ export async function exportVideo(
             i,
             deck.slides.length,
             slideImages[i],
-            cover,
+            covers[i],
           );
         }
         progress(Math.min(100, Math.round((elapsed / duration) * 100)), i);
